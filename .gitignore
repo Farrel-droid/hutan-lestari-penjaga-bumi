@@ -1,0 +1,8 @@
+node_modules/
+# Konfigurasi Firebase pribadi: JANGAN di-commit
+js/firebase-config.js
+.env
+screenshots/
+
+# Dokumen kuliah pribadi: jangan dipublikasikan
+*.pdf

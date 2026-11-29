@@ -1,0 +1,14 @@
+﻿{
+  "name": "hutan-lestari-penjaga-bumi",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Game edukasi SDG 15 - Tugas 9 Game Development",
+  "scripts": {
+    "start": "python -m http.server 8080",
+    "test": "node --test tests/logika.test.mjs tests/muat-modul.test.mjs tests/ui-smoke.test.mjs",
+    "uji-browser": "node scripts/uji-browser.mjs",
+    "simulasi": "node tests/simulasi.mjs"
+  }
+}
+

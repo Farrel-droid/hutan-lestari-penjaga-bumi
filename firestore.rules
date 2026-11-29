@@ -1,0 +1,31 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Profil + skor publik untuk leaderboard: semua pemain login boleh membaca,
+    // tetapi hanya pemilik dokumen yang boleh menulis dokumennya sendiri.
+    match /pemain/{uid} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['nama', 'sekolah', 'level', 'totalXp', 'diperbarui'])
+        && request.resource.data.nama is string && request.resource.data.nama.size() <= 16
+        && request.resource.data.sekolah is string && request.resource.data.sekolah.size() <= 40
+        && request.resource.data.level is int && request.resource.data.level >= 1 && request.resource.data.level <= 200
+        && request.resource.data.totalXp is int && request.resource.data.totalXp >= 0
+        // skor tidak boleh turun, dan lonjakan dibatasi (batasan kasar, BUKAN anti-cheat penuh)
+        && (resource == null || (request.resource.data.totalXp >= resource.data.totalXp
+            && request.resource.data.totalXp - resource.data.totalXp <= 5000));
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // Progress awan: hanya pemilik yang boleh membaca/menulis.
+    match /progress/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['data', 'diperbarui'])
+        && request.resource.data.data is string && request.resource.data.data.size() < 100000;
+    }
+
+    match /{document=**} { allow read, write: if false; }
+  }
+}
