@@ -11,6 +11,9 @@ export const cloudAktif = () => !!layanan && !!uid;
 /** Coba inisialisasi Firebase. Mengembalikan true bila berhasil, false (tanpa error) bila tidak. */
 export async function mulaiCloud() {
   try {
+    // Hanya dicoba bila <meta name="hl-cloud" content="on"> di index.html (hindari 404 di mode offline)
+    const meta = typeof document !== 'undefined' && document.querySelector('meta[name="hl-cloud"]');
+    if (!meta || meta.content !== 'on') return false;
     const modul = await import('./firebase-config.js'); // gagal bila file tidak ada
     const cfg = modul.firebaseConfig;
     if (!cfg || !cfg.apiKey || String(cfg.apiKey).startsWith('ISI_')) return false;

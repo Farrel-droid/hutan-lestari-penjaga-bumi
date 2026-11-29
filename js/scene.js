@@ -196,7 +196,7 @@ export function gambarPemandangan(s, efek = {}) {
   const satwa = `<g transform="translate(318 266) scale(.9)"><g class="satwa ${terancam ? 'terancam' : 'aman'}">${gambarSatwa(d.satwa.id)}</g>
     ${terancam ? `<g class="jerat"><path d="M-30 6 L30 6" stroke="#b71c1c" stroke-width="3"/><path d="M-26 6 l8 -12 M-8 6 l8 -12 M10 6 l8 -12" stroke="#b71c1c" stroke-width="3"/></g>
       <g class="seru"><circle cx="0" cy="-92" r="11" fill="#d32f2f"/><rect x="-1.8" y="-99" width="3.6" height="9" fill="#fff"/><circle cx="0" cy="-85" r="2" fill="#fff"/></g>` : ''}</g>`;
-  return `<svg viewBox="0 0 360 310" class="pemandangan" role="img" aria-label="Pemandangan ${k.nama}: ${d.sampah.length} sampah, satwa ${terancam ? 'terancam' : 'aman'}" preserveAspectRatio="xMidYMid slice">
+  return `<svg viewBox="0 0 360 310" class="pemandangan" role="img" aria-label="Pemandangan ${k.nama}: ${d.sampah.length} sampah, satwa ${terancam ? 'terancam' : 'aman'}" preserveAspectRatio="xMidYMax meet">
     <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${k.langit[0]}"/><stop offset="1" stop-color="${k.langit[1]}"/></linearGradient></defs>
     <rect width="360" height="310" fill="url(#${id})"/>
     <g class="matahari"><circle cx="300" cy="50" r="22" fill="#ffe082"/></g>

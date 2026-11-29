@@ -1,70 +1,136 @@
-// Uji browser dengan Playwright: memainkan alur lengkap dan menyimpan screenshot ke screenshots/.
-// STATUS: ditulis tetapi BELUM PERNAH DIJALANKAN (instalasi playwright-core diblokir di sesi pembuatan).
-// Cara pakai:
-//   1) npm install --save-dev playwright-core
-//   2) python -m http.server 8080        (terminal terpisah, dari folder proyek)
-//   3) npm run uji-browser               (memakai Microsoft Edge/Chrome yang sudah terpasang)
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { chromium } from 'playwright-core';
+// Uji browser nyata tanpa library: Node.js (WebSocket bawaan) berbicara langsung ke Edge/Chrome lewat
+// Chrome DevTools Protocol. Memainkan alur lengkap, menyimpan screenshot ke screenshots/, dan membuat laporan.
+// Pakai:  node scripts/uji-browser.mjs                       (menguji URL live GitHub Pages)
+//         URL=http://localhost:8080/ node scripts/uji-browser.mjs
+import { spawn } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
-const URL = process.env.URL || 'http://localhost:8080/index.html';
-const KANAL = process.env.BROWSER || 'msedge'; // atau 'chrome'
+const URL_GAME = process.env.URL || 'https://farrel-droid.github.io/hutan-lestari-penjaga-bumi/';
+const KANDIDAT = [process.env.BROWSER, 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
+  'C:/Program Files/Google/Chrome/Application/chrome.exe'].filter(Boolean);
+const BROWSER = KANDIDAT.find((p) => existsSync(p));
+if (!BROWSER) { console.error('Edge/Chrome tidak ditemukan'); process.exit(2); }
+const PORT = 9333;
 mkdirSync('screenshots', { recursive: true });
-const laporan = { lolos: [], masalah: [], errorConsole: [] };
-const catat = (ok, teks) => (ok ? laporan.lolos : laporan.masalah).push(teks);
+const laporan = { url: URL_GAME, lolos: [], masalah: [], errorConsole: [] };
+const catat = (ok, teks) => { (ok ? laporan.lolos : laporan.masalah).push(teks); console.log(`${ok ? 'LOLOS ' : 'GAGAL '} ${teks}`); };
+const tunggu = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const browser = await chromium.launch({ channel: KANAL, headless: true });
-const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-const page = await ctx.newPage();
-page.on('console', (m) => { if (m.type() === 'error') laporan.errorConsole.push(m.text()); });
-page.on('pageerror', (e) => laporan.errorConsole.push(String(e)));
-
-const foto = (nama) => page.screenshot({ path: `screenshots/${nama}.png` });
-const ada = async (selektor, teks) => { try { await page.waitForSelector(selektor, { timeout: 4000 }); catat(true, teks); return true; } catch { catat(false, `TIDAK ditemukan: ${teks}`); return false; } };
-
-await page.goto(URL);
-await page.evaluate(() => localStorage.clear());
-await page.reload();
-await ada('.splash', 'Splash screen'); await foto('01-splash');
-await ada('#inp-nama', 'Layar login (setelah 2 detik)'); await foto('02-login');
-await page.fill('#inp-nama', 'Rani'); await page.click('[data-aksi="mulai-baru"]');
-await ada('[data-aksi="main"]', 'Menu utama'); await foto('03-menu');
-await page.click('[data-aksi="main"]');
-await ada('.bar-aksi', 'Layar gameplay'); await foto('04-gameplay');
-for (const j of ['tanam', 'bersihkan']) { await page.click(`[data-aksi="aksi"][data-arg="${j}"]`); await page.waitForTimeout(500); }
-await foto('05-setelah-aksi');
-await page.click('[data-aksi="aksi"][data-arg="edukasi"]');
-await ada('.opsi-btn', 'Kuis tampil'); await foto('06-kuis');
-await page.click('.opsi-btn'); await ada('.fakta', 'Fakta/penjelasan kuis'); await foto('07-kuis-jawab');
-await page.click('[data-aksi="kuis-lanjut"]'); await page.waitForTimeout(300);
-if (await page.$('[data-aksi="hadiah-lanjut"]')) { await foto('08-hadiah'); await page.click('[data-aksi="hadiah-lanjut"]'); }
-await page.click('[data-aksi="pause"]'); await ada('.dialog', 'Pause menu'); await foto('09-pause');
-await page.click('[data-aksi="tutup"]'); await page.click('[data-aksi="pause"]'); await page.click('[data-aksi="ke-menu"]');
-for (const [nav, nama] of [['quest', '10-quest'], ['badge', '11-badge'], ['peringkat', '12-peringkat'], ['profil', '13-profil']]) {
-  await page.click(`.nav-item[data-arg="${nav}"]`); await page.waitForTimeout(400); await foto(nama); catat(true, `Layar ${nav}`);
+const proses = spawn(BROWSER, ['--headless=new', '--disable-gpu', `--remote-debugging-port=${PORT}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), 'hl-'))}`,
+  '--no-first-run', '--autoplay-policy=no-user-gesture-required', 'about:blank'], { stdio: 'ignore' });
+let wsUrl;
+for (let i = 0; i < 40 && !wsUrl; i++) {
+  try { const t = await (await fetch(`http://127.0.0.1:${PORT}/json`)).json(); wsUrl = t.find((x) => x.type === 'page')?.webSocketDebuggerUrl; } catch { /* belum siap */ }
+  if (!wsUrl) await tunggu(250);
 }
-await page.click('[data-aksi="badge-detail"]').catch(() => {});
-await page.click('.nav-item[data-arg="badge"]'); await page.click('.kartu-badge'); await ada('.dialog', 'Detail badge'); await foto('14-detail-badge');
-await page.click('[data-aksi="tutup"]');
-await page.click('.nav-item[data-arg="menu"]'); await page.click('[data-arg="spesies"]'); await ada('.grid-spesies', 'Koleksi spesies'); await foto('15-spesies');
-await page.click('.tombol-kembali'); await page.click('[data-arg="wilayah"]'); await foto('16-wilayah');
-await page.click('.tombol-kembali'); await page.click('[data-aksi="nav"][data-arg="pengaturan"]'); await foto('17-pengaturan');
+if (!wsUrl) { proses.kill(); console.error('Tidak bisa terhubung ke browser'); process.exit(2); }
 
-// Persistensi: muat ulang, progress harus tetap ada
-await page.reload(); await page.waitForSelector('[data-aksi="lanjut-login"]', { timeout: 5000 }).then(() => catat(true, 'Progress tersimpan setelah reload'), () => catat(false, 'Progress TIDAK tersimpan setelah reload'));
+const ws = new WebSocket(wsUrl);
+await new Promise((r) => (ws.onopen = r));
+let id = 0; const tertunda = new Map();
+ws.onmessage = (e) => {
+  const m = JSON.parse(e.data);
+  if (m.id && tertunda.has(m.id)) { const { res, rej } = tertunda.get(m.id); tertunda.delete(m.id); m.error ? rej(new Error(m.error.message)) : res(m.result); }
+  else if (m.method === 'Runtime.exceptionThrown') laporan.errorConsole.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text);
+  else if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') laporan.errorConsole.push(m.params.args.map((a) => a.value || a.description).join(' '));
+  else if (m.method === 'Log.entryAdded' && m.params.entry.level === 'error') laporan.errorConsole.push(`${m.params.entry.text} ${m.params.entry.url || ''}`);
+};
+const kirim = (method, params = {}) => new Promise((res, rej) => { const i = ++id; tertunda.set(i, { res, rej }); ws.send(JSON.stringify({ id: i, method, params })); });
+const evalJS = async (expr) => { const r = await kirim('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }); return r.result.value; };
 
-// Lebar 360/390/430 dan landscape: periksa overflow horizontal di layar gameplay
+await kirim('Runtime.enable'); await kirim('Log.enable'); await kirim('Page.enable');
+const ukuran = (w, h) => kirim('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 2, mobile: true });
+const foto = async (nama) => { const r = await kirim('Page.captureScreenshot', { format: 'png' }); writeFileSync(`screenshots/${nama}.png`, Buffer.from(r.data, 'base64')); };
+const adaEl = async (sel, ms = 4000) => { for (let t = 0; t < ms; t += 200) { if (await evalJS(`!!document.querySelector(${JSON.stringify(sel)})`)) return true; await tunggu(200); } return false; };
+const cek = async (sel, teks) => catat(await adaEl(sel), teks);
+
+/** Klik sungguhan (mouse event di koordinat), sekaligus memastikan elemen terlihat & tidak tertutup. */
+async function klik(sel, { diam = false } = {}) {
+  // dialog hadiah muncul secara wajar setelah aksi pertama; tutup dulu agar tidak menghalangi klik berikutnya
+  if (sel !== '[data-aksi="hadiah-lanjut"]' && await evalJS(`!!document.querySelector('[data-aksi="hadiah-lanjut"]')`)) {
+    await klik('[data-aksi="hadiah-lanjut"]');
+  }
+  if (!(await adaEl(sel, 3000))) { catat(false, `Elemen tidak ada: ${sel}`); return false; }
+  const p = await evalJS(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); e.scrollIntoView({block:'center'}); const r = e.getBoundingClientRect();
+    const x = r.left + r.width/2, y = r.top + r.height/2; const t = document.elementFromPoint(x, y);
+    return { x, y, ok: !!t && (e === t || e.contains(t) || t.contains(e)), w: r.width, h: r.height }; })()`);
+  if (!p.ok && !diam) catat(false, `Elemen tertutup/tidak bisa diklik: ${sel}`);
+  for (const type of ['mousePressed', 'mouseReleased']) await kirim('Input.dispatchMouseEvent', { type, x: p.x, y: p.y, button: 'left', clickCount: 1 });
+  await tunggu(250); return true;
+}
+
+// ---------- Alur ----------
+await ukuran(390, 844);
+await kirim('Page.navigate', { url: URL_GAME }); await tunggu(500);
+await evalJS('localStorage.clear()'); await kirim('Page.reload'); await tunggu(500);
+await cek('.splash', 'Splash screen tampil'); await foto('01-splash');
+await cek('#inp-nama', 'Login tampil otomatis setelah ~2 detik'); await foto('02-login');
+await evalJS(`document.getElementById('inp-nama').value = 'Rani'`);
+await klik('[data-aksi="mulai-baru"]'); await cek('[data-aksi="main"]', 'Menu utama tampil'); await foto('03-menu');
+catat((await evalJS(`localStorage.getItem('hutan-lestari-v1')`)) !== null, 'Progress tersimpan ke localStorage');
+await klik('[data-aksi="main"]'); await cek('.bar-aksi', 'Layar gameplay tampil'); await foto('04-gameplay');
+catat(await evalJS(`typeof (window.AudioContext||window.webkitAudioContext) === 'function'`), 'Web Audio API tersedia');
+
+const ambilXp = () => evalJS(`JSON.parse(localStorage.getItem('hutan-lestari-v1')).totalXp`);
+const xp0 = await ambilXp();
+await klik('[data-aksi="aksi"][data-arg="tanam"]'); await tunggu(400); await foto('05-tanam');
+catat((await ambilXp()) > xp0, 'Aksi Tanam menambah XP');
+await klik('[data-aksi="aksi"][data-arg="bersihkan"]'); await tunggu(300);
+const stat = await evalJS(`JSON.parse(localStorage.getItem('hutan-lestari-v1')).statistik`);
+catat(stat.tanam === 1 && stat.bersihkan === 1, `Statistik tanam/bersihkan tercatat (${stat.tanam}/${stat.bersihkan})`);
+// paksa satwa terancam lewat penyimpanan lalu muat ulang agar dites lewat UI
+await evalJS(`(() => { const s = JSON.parse(localStorage.getItem('hutan-lestari-v1')); s.dunia[s.sektor].satwa.terancam = true; localStorage.setItem('hutan-lestari-v1', JSON.stringify(s)); })()`);
+await kirim('Page.reload'); await tunggu(2800); await klik('[data-aksi="lanjut-login"]'); await klik('[data-aksi="main"]');
+await cek('.satwa.terancam', 'Satwa terancam tergambar (getar + tanda seru)'); await foto('06-satwa-terancam');
+await klik('[data-aksi="aksi"][data-arg="lindungi"]'); await tunggu(300); await foto('07-lindungi');
+const aman = await evalJS(`!!document.querySelector('.satwa.aman')`);
+catat(aman, 'Setelah Lindungi, satwa menjadi aman (melambai)');
+await klik('[data-aksi="aksi"][data-arg="edukasi"]'); await cek('.opsi-btn', 'Kuis tampil'); await foto('08-kuis');
+await klik('.opsi-btn'); await cek('.fakta', 'Fakta penjelasan muncul setelah menjawab'); await foto('09-kuis-jawab');
+await klik('[data-aksi="kuis-lanjut"]');
+if (await adaEl('[data-aksi="hadiah-lanjut"]', 800)) { await foto('10-hadiah'); await klik('[data-aksi="hadiah-lanjut"]'); }
+await klik('[data-aksi="pause"]'); await cek('.dialog', 'Pause menu tampil'); await foto('11-pause');
+await klik('[data-aksi="ke-menu"]');
+for (const [nav, nama] of [['quest', '12-quest'], ['badge', '13-badge'], ['peringkat', '14-peringkat'], ['profil', '15-profil']]) {
+  await klik(`.nav-item[data-arg="${nav}"]`); await tunggu(400); await foto(nama); catat(await adaEl('.layar-isi', 500), `Layar ${nav} tampil`);
+}
+await klik('.nav-item[data-arg="badge"]'); await klik('.kartu-badge'); await cek('.dialog', 'Detail badge tampil'); await foto('16-detail-badge'); await klik('[data-aksi="tutup"]');
+await klik('.nav-item[data-arg="menu"]'); await klik('[data-aksi="nav"][data-arg="spesies"]'); await cek('.grid-spesies', 'Koleksi spesies tampil'); await foto('17-spesies');
+await klik('.kartu-spesies'); await foto('18-spesies-detail'); await klik('[data-aksi="tutup"]'); await klik('.tombol-kembali');
+await klik('[data-aksi="nav"][data-arg="wilayah"]'); await foto('19-wilayah'); await klik('.tombol-kembali');
+await klik('.ikon-tombol[data-arg="pengaturan"]'); await foto('20-pengaturan');
+await klik('[data-aksi="toggle"][data-arg="kurangiAnimasi"]');
+catat(await evalJS(`document.body.classList.contains('kurang-animasi')`), 'Pengaturan "Kurangi animasi" bekerja');
+await klik('.tombol-kembali');
+
+// Persistensi lewat reload
+await kirim('Page.reload'); await tunggu(2800);
+catat(await adaEl('[data-aksi="lanjut-login"]', 1500), 'Setelah reload, game menawarkan "Lanjutkan" (progress tersimpan)');
+await klik('[data-aksi="lanjut-login"]');
+
+// Lebar layar & landscape: periksa overflow horizontal dan teks < 12px pada layar gameplay
 for (const [w, h, nama] of [[360, 740, '360'], [390, 844, '390'], [430, 932, '430'], [844, 390, 'landscape']]) {
-  await page.setViewportSize({ width: w, height: h });
-  await page.click('[data-aksi="lanjut-login"]').catch(() => {});
-  await page.click('[data-aksi="main"]').catch(() => {});
-  await page.waitForTimeout(300);
-  const meluap = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
-  catat(!meluap, `Tanpa overflow horizontal pada ${nama}`); await foto(`18-gameplay-${nama}`);
-  await page.click('[data-aksi="pause"]').catch(() => {}); await page.click('[data-aksi="ke-menu"]').catch(() => {});
+  await ukuran(w, h); await klik('[data-aksi="main"]', { diam: true }); await tunggu(400);
+  const m = await evalJS(`({ meluap: document.documentElement.scrollWidth > window.innerWidth + 1,
+    kecil: [...document.querySelectorAll('#app *')].filter(e => e.children.length === 0 && e.textContent.trim() && parseFloat(getComputedStyle(e).fontSize) < 12 && e.getBoundingClientRect().width > 0).map(e => e.textContent.trim().slice(0, 20)).slice(0, 5) })`);
+  catat(!m.meluap, `Tanpa overflow horizontal pada ${nama}`);
+  catat(m.kecil.length === 0, `Tidak ada teks < 12px pada ${nama}${m.kecil.length ? ': ' + m.kecil.join(', ') : ''}`);
+  await foto(`21-gameplay-${nama}`);
+  await klik('[data-aksi="pause"]', { diam: true }); await klik('[data-aksi="ke-menu"]', { diam: true });
 }
-await browser.close();
-laporan.errorConsole.length ? laporan.masalah.push(`Error console: ${laporan.errorConsole.length}`) : laporan.lolos.push('Tidak ada error console');
+
+// Decay: simulasikan 5 hari tidak main lewat data tersimpan
+await ukuran(390, 844);
+const sebelum = await evalJS(`(() => { const s = JSON.parse(localStorage.getItem('hutan-lestari-v1')); s.health = 80; s.terakhirMain = Date.now() - 5*86400000; localStorage.setItem('hutan-lestari-v1', JSON.stringify(s)); return s.health; })()`);
+await kirim('Page.reload'); await tunggu(2800); await klik('[data-aksi="lanjut-login"]'); await tunggu(300);
+const sesudah = await evalJS(`JSON.parse(localStorage.getItem('hutan-lestari-v1')).health`);
+catat(Math.abs(sesudah - (sebelum - 7.5)) < 0.01, `Decay 5 hari: kesehatan ${sebelum} -> ${sesudah} (harapan 72,5)`);
+await foto('22-decay');
+
+ws.close(); proses.kill();
+catat(laporan.errorConsole.length === 0, laporan.errorConsole.length ? `Error console (${laporan.errorConsole.length}): ${laporan.errorConsole.slice(0, 3).join(' | ')}` : 'Tidak ada error di console');
 writeFileSync('screenshots/laporan.json', JSON.stringify(laporan, null, 2));
-console.log(JSON.stringify(laporan, null, 2));
+console.log(`\nLolos: ${laporan.lolos.length}  Gagal: ${laporan.masalah.length}`);
 process.exit(laporan.masalah.length ? 1 : 0);

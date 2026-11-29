@@ -143,7 +143,7 @@ function layarGame(s) {
   }).join('');
   return `<div class="layar-game">
     <div class="game-atas"><button class="ikon-tombol" data-aksi="pause" aria-label="Jeda"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/></svg></button>${hud(s)}</div>
-    <div class="scene-wrap" id="scene">${gambarPemandangan(s, ui.efek)}</div>
+    <div class="scene-wrap" id="scene" style="background:${sektorAktif(s).langit[0]}">${gambarPemandangan(s, ui.efek)}</div>
     <p class="info-aksi" id="info-aksi" role="status">${d.satwa.terancam ? 'Satwa sedang terancam! Lindungi segera.' : 'Pilih aksi untuk menjaga hutan.'}</p>
     <div class="bar-aksi">${tombol}</div></div>`;
 }

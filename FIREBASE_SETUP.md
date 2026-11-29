@@ -10,6 +10,7 @@ Game berjalan penuh tanpa Firebase (mode Guest + localStorage). Firebase hanya m
 4. Tab **Rules**: tempel isi `firestore.rules` lalu **Publish**.
 5. **Project settings → Your apps → Web (</>)**: daftarkan aplikasi, salin objek `firebaseConfig`.
 6. Salin `js/firebase-config.example.js` menjadi `js/firebase-config.js`, isi dengan konfigurasi tadi. File ini masuk `.gitignore`.
+6b. Di `index.html` ubah `<meta name="hl-cloud" content="off">` menjadi `content="on"`.
 7. **Authentication → Settings → Authorized domains**: tambahkan domain tempat game di-host (localhost sudah ada).
 8. Firestore membutuhkan indeks komposit untuk peringkat sekolah (`sekolah` + `totalXp` menurun). Bila konsol menampilkan tautan pembuatan indeks saat pertama kali dibuka, klik tautan itu.
 
