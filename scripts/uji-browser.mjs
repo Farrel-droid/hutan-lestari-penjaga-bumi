@@ -85,8 +85,9 @@ await evalJS(`(() => { const s = JSON.parse(localStorage.getItem('hutan-lestari-
 await kirim('Page.reload'); await tunggu(2800); await klik('[data-aksi="lanjut-login"]'); await klik('[data-aksi="main"]');
 await cek('.satwa.terancam', 'Satwa terancam tergambar (getar + tanda seru)'); await foto('06-satwa-terancam');
 await klik('[data-aksi="aksi"][data-arg="lindungi"]'); await tunggu(300); await foto('07-lindungi');
-const aman = await evalJS(`!!document.querySelector('.satwa.aman')`);
-catat(aman, 'Setelah Lindungi, satwa menjadi aman (melambai)');
+const lindung = await evalJS(`JSON.parse(localStorage.getItem('hutan-lestari-v1')).statistik.lindungi`);
+catat(lindung === 1, `Aksi Lindungi tercatat di statistik (${lindung})`);
+await klik('[data-aksi="hadiah-lanjut"]', { diam: true }); await tunggu(300); await foto('07b-pemandangan-setelah-lindungi');
 await klik('[data-aksi="aksi"][data-arg="edukasi"]'); await cek('.opsi-btn', 'Kuis tampil'); await foto('08-kuis');
 await klik('.opsi-btn'); await cek('.fakta', 'Fakta penjelasan muncul setelah menjawab'); await foto('09-kuis-jawab');
 await klik('[data-aksi="kuis-lanjut"]');

@@ -196,10 +196,13 @@ export function gambarPemandangan(s, efek = {}) {
   const satwa = `<g transform="translate(318 266) scale(.9)"><g class="satwa ${terancam ? 'terancam' : 'aman'}">${gambarSatwa(d.satwa.id)}</g>
     ${terancam ? `<g class="jerat"><path d="M-30 6 L30 6" stroke="#b71c1c" stroke-width="3"/><path d="M-26 6 l8 -12 M-8 6 l8 -12 M10 6 l8 -12" stroke="#b71c1c" stroke-width="3"/></g>
       <g class="seru"><circle cx="0" cy="-92" r="11" fill="#d32f2f"/><rect x="-1.8" y="-99" width="3.6" height="9" fill="#fff"/><circle cx="0" cy="-85" r="2" fill="#fff"/></g>` : ''}</g>`;
-  return `<svg viewBox="0 0 360 310" class="pemandangan" role="img" aria-label="Pemandangan ${k.nama}: ${d.sampah.length} sampah, satwa ${terancam ? 'terancam' : 'aman'}" preserveAspectRatio="xMidYMax meet">
+  return `<svg viewBox="0 -170 360 480" class="pemandangan" role="img" aria-label="Pemandangan ${k.nama}: ${d.sampah.length} sampah, satwa ${terancam ? 'terancam' : 'aman'}" preserveAspectRatio="xMidYMax meet">
     <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${k.langit[0]}"/><stop offset="1" stop-color="${k.langit[1]}"/></linearGradient></defs>
-    <rect width="360" height="310" fill="url(#${id})"/>
-    <g class="matahari"><circle cx="300" cy="50" r="22" fill="#ffe082"/></g>
+    <rect y="-170" width="360" height="480" fill="url(#${id})"/>
+    <g class="matahari"><circle cx="292" cy="-96" r="26" fill="#ffe082"/></g>
+    <g class="awan a1" fill="#fff" opacity=".85"><ellipse cx="60" cy="-70" rx="34" ry="11"/><ellipse cx="82" cy="-80" rx="22" ry="11"/><ellipse cx="40" cy="-78" rx="18" ry="9"/></g>
+    <g class="awan a2" fill="#fff" opacity=".7"><ellipse cx="190" cy="-120" rx="30" ry="9"/><ellipse cx="208" cy="-128" rx="18" ry="9"/></g>
+    <g class="awan a3" fill="#fff" opacity=".6"><ellipse cx="130" cy="-20" rx="26" ry="8"/><ellipse cx="148" cy="-27" rx="15" ry="8"/></g>
     <path d="M0 175 L50 120 L95 160 L150 105 L215 165 L265 125 L360 180 L360 310 L0 310 Z" fill="${k.bukit}" opacity=".55"/>
     <path d="M0 200 Q90 160 180 195 T360 190 L360 310 L0 310 Z" fill="${k.bukit}"/>
     <path d="M0 215 Q120 195 240 220 T360 215 L360 310 L0 310 Z" fill="${k.tanah}"/>

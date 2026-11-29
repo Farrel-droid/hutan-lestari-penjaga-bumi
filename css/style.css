@@ -138,6 +138,9 @@ hr { border: 0; border-top: 1px solid var(--garis); margin: 1rem 0; }
 .satwa.aman .lengan-lambai { transform-box: fill-box; transform-origin: 50% 90%; animation: lambai 1.2s ease-in-out infinite; }
 .satwa.terancam { animation: getar .35s linear infinite; }
 .seru { animation: denyut .8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.awan { animation: melayang 24s ease-in-out infinite alternate; }
+.awan.a2 { animation-duration: 32s; animation-direction: alternate-reverse; } .awan.a3 { animation-duration: 40s; }
+@keyframes melayang { from { transform: translateX(-30px) } to { transform: translateX(60px) } }
 .matahari { animation: napas 4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 
 @keyframes muncul { from { opacity: 0 } to { opacity: 1 } }
