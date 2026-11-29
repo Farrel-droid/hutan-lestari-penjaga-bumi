@@ -6,11 +6,17 @@
 - SVG semua sektor dan spesies valid (tag seimbang, tanpa NaN/undefined).
 - Alur UI lewat DOM tiruan: login → menu → game → tanam/bersihkan/lindungi → kuis → pause → badge/spesies → profil → reset.
 
+## Sudah diuji di browser nyata (Microsoft Edge headless, emulasi ponsel) pada situs live
+Live: https://farrel-droid.github.io/hutan-lestari-penjaga-bumi/ — `npm run uji-browser`: **31 dari 31 lolos**, screenshot di `screenshots/` (tidak di-commit).
+- Splash → login → menu → gameplay → tanam/bersihkan/lindungi → kuis + fakta → pause → quest/badge/peringkat/profil → detail badge/spesies → pengaturan.
+- Progress bertahan setelah reload; decay 5 hari (80 → 72,5) benar; tombol "Kurangi animasi" bekerja.
+- Tanpa overflow horizontal di lebar 360/390/430 dan landscape; tidak ada teks < 12px; tanpa error console.
+- Bug yang ditemukan dan sudah diperbaiki lewat uji ini: pemandangan terpotong di sisi kiri/kanan pada layar ponsel tinggi.
+
 ## BELUM diuji
-- **Tidak pernah dibuka di browser sungguhan.** Server lokal dan instalasi Playwright diblokir di sesi pembuatan, sehingga tampilan visual,
-  animasi CSS, tata letak ponsel (360/390/430 px, landscape), dan kontras warna **belum diverifikasi secara visual**.
-  Jalankan `python -m http.server 8080`, buka di ponsel/Chrome DevTools, lalu `npm run uji-browser` (lihat README).
-- **Audio** (Web Audio): kode ditulis, belum pernah didengar. Kualitas nada mungkin perlu disetel.
+- **Kontras warna WCAG** hanya dirancang (palet dipilih), belum diukur dengan alat. iOS Safari asli dan perangkat Android asli belum dicoba.
+- **Animasi** CSS (bibit tumbuh, sampah hilang, lambai, konfeti) tampil di screenshot statis hanya sebagai keadaan akhir; geraknya belum dinilai secara visual.
+- **Audio** (Web Audio): API tersedia di browser, tapi suaranya belum pernah didengar. Kualitas nada mungkin perlu disetel.
 - **Firebase**: belum diuji; email/password belum diimplementasikan (hanya anonim).
 - Layar: Splash, Login, Menu, Gameplay, Pause, Quest, Badge + Detail, Peringkat, Profil + Edit, Koleksi Spesies, Hadiah Wilayah, Pengaturan sudah ada di kode.
 - Langkah 10 (Unity) dan Langkah Akhir (sinkron laporan) **tidak dikerjakan**: Unity hanya bila dosen mewajibkan, dan file laporan PDF tidak ada.
