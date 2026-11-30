@@ -30,6 +30,10 @@ export function aktifkanAudio() {
   } catch { ctx = null; return false; }
 }
 
+/** Status AudioContext ('running' / 'suspended' / 'tidak-aktif'); dipakai untuk pengujian. */
+export const statusAudio = () => (ctx ? ctx.state : 'tidak-aktif');
+export const daftarEfek = () => Object.keys(EFEK);
+
 /** Terapkan pengaturan (suara, musik, volume) ke jalur audio. */
 export function setPengaturanAudio(p) {
   pengaturan = { ...pengaturan, ...p };

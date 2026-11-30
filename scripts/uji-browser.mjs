@@ -111,6 +111,56 @@ await kirim('Page.reload'); await tunggu(2800);
 catat(await adaEl('[data-aksi="lanjut-login"]', 1500), 'Setelah reload, game menawarkan "Lanjutkan" (progress tersimpan)');
 await klik('[data-aksi="lanjut-login"]');
 
+// ---------- Kontras WCAG AA di tiap layar ----------
+const SKRIP_KONTRAS = `(() => {
+  const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); };
+  const rgba = (s) => { const m = s.match(/[\\d.]+/g).map(Number); return { c: m.slice(0, 3), a: m.length > 3 ? m[3] : 1 }; };
+  const campur = (atas, bawah) => atas.c.map((v, i) => v * atas.a + bawah[i] * (1 - atas.a));
+  const latar = (el) => { const lapis = []; for (let e = el; e; e = e.parentElement) { const c = rgba(getComputedStyle(e).backgroundColor); if (c.a > 0) { lapis.push(c); if (c.a >= 1) break; } } let dasar = [255, 255, 255]; for (const l of lapis.reverse()) dasar = campur(l, dasar); return dasar; };
+  const hasil = [];
+  for (const e of document.querySelectorAll('#app *')) {
+    if (e.closest('svg') || e.children.length || !e.textContent.trim()) continue;
+    const r = e.getBoundingClientRect(); if (!r.width || !r.height) continue;
+    const cs = getComputedStyle(e); let op = 1; for (let p = e; p; p = p.parentElement) op *= parseFloat(getComputedStyle(p).opacity);
+    const fg = rgba(cs.color); const bg = latar(e); const fgc = campur(fg, bg);
+    const a = lum(fgc) + .05, b = lum(bg) + .05; const rasio = Math.max(a, b) / Math.min(a, b);
+    const besar = parseFloat(cs.fontSize) >= 24 || (parseFloat(cs.fontSize) >= 18.66 && parseInt(cs.fontWeight) >= 700);
+    const dinonaktif = !!e.closest('[aria-disabled="true"],:disabled,.mati,.kunci');
+    if (rasio < (besar ? 3 : 4.5)) hasil.push({ teks: e.textContent.trim().slice(0, 30), rasio: +rasio.toFixed(2), dinonaktif, op: +op.toFixed(2) });
+  }
+  return hasil;
+})()`;
+const gagalKontras = [];
+for (const [layar, aksi] of [['menu', '.nav-item[data-arg="menu"]'], ['quest', '.nav-item[data-arg="quest"]'], ['badge', '.nav-item[data-arg="badge"]'], ['peringkat', '.nav-item[data-arg="peringkat"]'], ['profil', '.nav-item[data-arg="profil"]']]) {
+  await klik(aksi); await tunggu(300); for (const r of await evalJS(SKRIP_KONTRAS)) gagalKontras.push({ layar, ...r });
+}
+await klik('[data-aksi="nav"][data-arg="spesies"]'); await tunggu(300); for (const r of await evalJS(SKRIP_KONTRAS)) gagalKontras.push({ layar: 'spesies', ...r });
+await klik('.tombol-kembali'); await klik('.nav-item[data-arg="menu"]'); await klik('[data-aksi="main"]'); await tunggu(300);
+for (const r of await evalJS(SKRIP_KONTRAS)) gagalKontras.push({ layar: 'game', ...r });
+const wajib = gagalKontras.filter((x) => !x.dinonaktif);
+catat(wajib.length === 0, wajib.length ? `Kontras < AA pada teks aktif: ${wajib.slice(0, 6).map((x) => `${x.layar}:"${x.teks}" ${x.rasio}`).join(' | ')}` : 'Kontras teks aktif memenuhi WCAG AA di semua layar yang diperiksa');
+laporan.kontrasTeksNonaktif = gagalKontras.filter((x) => x.dinonaktif);
+
+// ---------- Animasi berjalan ----------
+const anim = await evalJS(`[...new Set(document.getAnimations().map(a => a.animationName).filter(Boolean))]`);
+catat(anim.includes('melayang') && (anim.includes('goyang') || anim.includes('getar') || anim.includes('denyut')), `Animasi CSS berjalan di gameplay: ${anim.join(', ')}`);
+await klik('[data-aksi="aksi"][data-arg="tanam"]'); await tunggu(120);
+const anim2 = await evalJS(`[...new Set(document.getAnimations().map(a => a.animationName).filter(Boolean))]`);
+catat(anim2.includes('tumbuh') || anim2.includes('muncul'), `Animasi bibit tumbuh terpicu setelah Tanam: ${anim2.join(', ')}`);
+await klik('[data-aksi="hadiah-lanjut"]', { diam: true });
+
+// ---------- Audio ----------
+const hasilAudio = await evalJS(`(async () => {
+  const a = await import('./js/audio.js');
+  a.aktifkanAudio(); a.setPengaturanAudio({ suara: true, musik: true, volume: 0.5 });
+  const galat = [];
+  for (const n of a.daftarEfek()) { try { a.sfx(n); } catch (e) { galat.push(n + ': ' + e.message); } }
+  await new Promise((r) => setTimeout(r, 1800));
+  const status = a.statusAudio(); a.hentiMusik();
+  return { status, efek: a.daftarEfek(), galat };
+})()`);
+catat(hasilAudio.status === 'running' && hasilAudio.galat.length === 0, `Audio: konteks ${hasilAudio.status}, ${hasilAudio.efek.length} efek dimainkan tanpa error (${hasilAudio.efek.join(', ')}); musik latar berjalan. (Kualitas suara tetap perlu didengar manual)`);
+
 // Lebar layar & landscape: periksa overflow horizontal dan teks < 12px pada layar gameplay
 for (const [w, h, nama] of [[360, 740, '360'], [390, 844, '390'], [430, 932, '430'], [844, 390, 'landscape']]) {
   await ukuran(w, h); await klik('[data-aksi="main"]', { diam: true }); await tunggu(400);
