@@ -6,3 +6,5 @@ screenshots/
 
 # Dokumen kuliah pribadi: jangan dipublikasikan
 *.pdf
+# Laporan berisi identitas pribadi (nama/NIM) dan hasil build: jangan dipublikasikan
+laporan/

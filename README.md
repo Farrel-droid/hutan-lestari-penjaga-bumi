@@ -35,3 +35,6 @@ npm run uji-browser # Playwright + screenshot (butuh: npm i -D playwright-core; 
 
 ## Catatan jujur
 Lihat `STATUS.md` untuk apa yang sudah diuji dan apa yang belum.
+
+## Laporan
+Laporan PDF dibangun otomatis dari kode game: `node scripts/screenshot-laporan.mjs` lalu `node scripts/bangun-laporan.mjs` (butuh `laporan/identitas.json` lokal; folder `laporan/` tidak di-commit).
