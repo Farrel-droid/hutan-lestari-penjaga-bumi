@@ -14,9 +14,13 @@ Live: https://farrel-droid.github.io/hutan-lestari-penjaga-bumi/ — `npm run uj
 - Bug yang ditemukan dan sudah diperbaiki lewat uji ini: pemandangan terpotong di sisi kiri/kanan pada layar ponsel tinggi.
 
 ## BELUM diuji
-- **Kontras warna WCAG** hanya dirancang (palet dipilih), belum diukur dengan alat. iOS Safari asli dan perangkat Android asli belum dicoba.
-- **Animasi** CSS (bibit tumbuh, sampah hilang, lambai, konfeti) tampil di screenshot statis hanya sebagai keadaan akhir; geraknya belum dinilai secara visual.
-- **Audio** (Web Audio): API tersedia di browser, tapi suaranya belum pernah didengar. Kualitas nada mungkin perlu disetel.
+- iOS Safari asli dan perangkat Android asli belum dicoba (hanya emulasi Edge).
+- **Audio**: konteks `running`, 8 efek dan musik latar dimainkan tanpa error, tetapi **enak-tidaknya suara belum pernah didengar manusia**. Dengarkan sendiri dan setel nada di `js/audio.js` bila perlu.
+- **Animasi**: terbukti berjalan (napas, melayang, goyang, getar, tumbuh, layang) lewat `document.getAnimations()`; kehalusan di ponsel mid-range belum diukur.
+
+## Terukur di browser (tambahan)
+- Kontras WCAG AA: seluruh teks aktif di menu, quest, badge, peringkat, profil, spesies, dan gameplay lolos (teks pada elemen nonaktif/terkunci dikecualikan, sesuai WCAG).
+- `npm run uji-browser`: 36 dari 36 pemeriksaan lolos.
 - **Firebase**: belum diuji; email/password belum diimplementasikan (hanya anonim).
 - Layar: Splash, Login, Menu, Gameplay, Pause, Quest, Badge + Detail, Peringkat, Profil + Edit, Koleksi Spesies, Hadiah Wilayah, Pengaturan sudah ada di kode.
 - Langkah 10 (Unity) dan Langkah Akhir (sinkron laporan) **tidak dikerjakan**: Unity hanya bila dosen mewajibkan, dan file laporan PDF tidak ada.
