@@ -142,12 +142,18 @@ catat(wajib.length === 0, wajib.length ? `Kontras < AA pada teks aktif: ${wajib.
 laporan.kontrasTeksNonaktif = gagalKontras.filter((x) => x.dinonaktif);
 
 // ---------- Animasi berjalan ----------
+// "Kurangi animasi" sudah dinyalakan di langkah sebelumnya (dan tersimpan): matikan lagi lewat UI
+await klik('[data-aksi="pause"]'); await klik('[data-aksi="ke-menu"]');
+await klik('.ikon-tombol[data-arg="pengaturan"]'); await klik('[data-aksi="toggle"][data-arg="kurangiAnimasi"]');
+catat(!(await evalJS(`document.body.classList.contains('kurang-animasi')`)), 'Kurangi animasi bisa dimatikan lagi');
+await klik('.tombol-kembali'); await klik('[data-aksi="main"]'); await tunggu(300);
 const anim = await evalJS(`[...new Set(document.getAnimations().map(a => a.animationName).filter(Boolean))]`);
 catat(anim.includes('melayang') && (anim.includes('goyang') || anim.includes('getar') || anim.includes('denyut')), `Animasi CSS berjalan di gameplay: ${anim.join(', ')}`);
 await klik('[data-aksi="aksi"][data-arg="tanam"]'); await tunggu(120);
 const anim2 = await evalJS(`[...new Set(document.getAnimations().map(a => a.animationName).filter(Boolean))]`);
 catat(anim2.includes('tumbuh') || anim2.includes('muncul'), `Animasi bibit tumbuh terpicu setelah Tanam: ${anim2.join(', ')}`);
 await klik('[data-aksi="hadiah-lanjut"]', { diam: true });
+await klik('[data-aksi="pause"]'); await klik('[data-aksi="ke-menu"]');
 
 // ---------- Audio ----------
 const hasilAudio = await evalJS(`(async () => {
